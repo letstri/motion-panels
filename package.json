@@ -17,13 +17,13 @@
   },
   "devDependencies": {
     "husky": "^9.1.7",
-    "npm-run-all2": "^9.0.3",
-    "oxfmt": "^0.66.0",
-    "oxlint": "^1.81.0",
-    "oxlint-tsgolint": "^7.0.2001",
-    "taze": "^21.1.0",
-    "typescript": "^5.9.3",
-    "ultracite": "^7.10.8"
+    "npm-run-all2": "^9.1.0",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
+    "oxlint-tsgolint": "^7.0.2009",
+    "taze": "^21.3.0",
+    "typescript": "^6.0.3",
+    "ultracite": "^8.3.2"
   },
-  "packageManager": "pnpm@10.20.0"
+  "packageManager": "pnpm@12.29.0"
 }

@@ -25,5 +25,10 @@ const EDGE_SIZE_COARSE = 20
 export const edgeSize = () =>
   coarsePointer.get() ? EDGE_SIZE_COARSE : EDGE_SIZE_FINE
 
+// Not every consumer ships Node types; bundlers still replace `process.env.NODE_ENV`.
+declare const process: { env: { NODE_ENV?: string } }
+
 export const DEV =
+  // `process` may not exist at runtime, so the bare reference would throw.
+  // oxlint-disable-next-line unicorn/no-typeof-undefined
   typeof process === 'undefined' || process.env.NODE_ENV !== 'production'

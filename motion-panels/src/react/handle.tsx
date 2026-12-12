@@ -43,7 +43,7 @@ export const Handle = ({
     }
     event.preventDefault()
     const next = [...order]
-    ;[next[from], next[to]] = [next[to], next[from]]
+    next.splice(to, 0, ...next.splice(from, 1))
     onOrderChange(next)
   }
 

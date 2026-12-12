@@ -1,6 +1,11 @@
-shellEmulator: true
 packages:
   - motion-panels
   - docs
+
 allowBuilds:
   esbuild: false
+
+onlyBuiltDependencies:
+  - esbuild
+
+shellEmulator: true
