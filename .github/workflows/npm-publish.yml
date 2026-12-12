@@ -22,14 +22,31 @@ jobs:
       - run: pnpm i --frozen-lockfile
       - run: pnpm run build
       - run: pnpm run lint
-      - run: pnpm run publish
+      # Each step below can run again: a rerun after a later step failed skips what is already done.
+      - name: Read version
+        run: echo "VERSION=$(node -p "require('./motion-panels/package.json').version")" >> "$GITHUB_ENV"
+      - name: Publish
+        run: |
+          if npm view "motion-panels@$VERSION" version > /dev/null 2>&1; then
+            echo "motion-panels@$VERSION is already on npm"
+          else
+            pnpm run publish
+          fi
         env:
           NPM_CONFIG_PROVENANCE: true
       - name: Tag release
         run: |
-          version=$(node -p "require('./motion-panels/package.json').version")
-          git tag "v$version"
-          git push origin "v$version"
+          tag="v$VERSION"
+          if git rev-parse -q --verify "refs/tags/$tag" > /dev/null; then
+            if [ "$(git rev-list -n 1 "$tag")" != "$(git rev-parse HEAD)" ]; then
+              echo "$tag already points at another commit"
+              exit 1
+            fi
+            echo "$tag is already in place"
+          else
+            git tag "$tag"
+            git push origin "$tag"
+          fi
       - name: Create GitHub release
         run: npx changelogithub@15
         env:
