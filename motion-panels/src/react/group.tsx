@@ -9,6 +9,7 @@ import { DEV } from '../core/env'
 import {
   GripContext,
   GroupContext,
+  ITEM_ATTRIBUTE,
   ReorderContext,
   useIsomorphicLayoutEffect,
 } from './internal'
@@ -46,6 +47,18 @@ export const Group = <V,>({
   const root = useRef<HTMLDivElement>(null)
   const { axes } = group
 
+  const keys = childKeys(children)
+  const lastKeys = useRef(keys)
+  const before = useRef<Map<Element, number> | null>(null)
+  /* oxlint-disable react/refs -- getSnapshotBeforeUpdate has no hook form */
+  if (keys !== lastKeys.current && root.current) {
+    lastKeys.current = keys
+    before.current =
+      travel && !carrying ? reorder.measure(root.current, axes) : null
+  }
+  // Read off the snapshot, which outlives a render React repeats, so the panels travel on the render it keeps.
+  const travelling = before.current !== null
+
   const sorting = useMemo(
     () =>
       order === undefined || onOrderChange === undefined
@@ -57,19 +70,10 @@ export const Group = <V,>({
             order,
             transition,
             travel,
+            travelling,
           },
-    [carrying, onOrderChange, order, transition, travel]
+    [carrying, onOrderChange, order, transition, travel, travelling]
   )
-
-  const keys = childKeys(children)
-  const lastKeys = useRef(keys)
-  const before = useRef<Map<Element, number> | null>(null)
-  /* oxlint-disable react/refs -- getSnapshotBeforeUpdate has no hook form */
-  if (keys !== lastKeys.current && root.current) {
-    lastKeys.current = keys
-    before.current =
-      travel && !carrying ? reorder.measure(root.current, axes) : null
-  }
   /* oxlint-enable react/refs */
 
   useIsomorphicLayoutEffect(() => {
@@ -85,6 +89,12 @@ export const Group = <V,>({
     const boxes = before.current
     before.current = null
     if (boxes) {
+      // Motion's layout animation already carries the panels it reorders, and an offset of our own on top would throw them twice as far on the first frame.
+      for (const child of boxes.keys()) {
+        if (child.hasAttribute(ITEM_ATTRIBUTE)) {
+          boxes.delete(child)
+        }
+      }
       reorder.play(boxes, axes, transition)
     }
   }, [axes, keys, transition])

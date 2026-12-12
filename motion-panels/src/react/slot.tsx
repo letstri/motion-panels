@@ -19,6 +19,7 @@ export const Slot = ({
   onDragEnd,
   onDragStart,
   slotRef,
+  tabIndex,
   value,
   ...props
 }: SlotProps) => {
@@ -32,6 +33,7 @@ export const Slot = ({
         ref={slotRef}
         onDragEnd={onDragEnd}
         onDragStart={onDragStart}
+        tabIndex={tabIndex}
         {...props}
       >
         {children}
@@ -43,6 +45,7 @@ export const Slot = ({
     <GripContext.Provider value={grip}>
       <Reorder.Item
         ref={slotRef}
+        data-motion-panels-item
         as="div"
         dragControls={controls}
         dragListener={false}
@@ -55,9 +58,11 @@ export const Slot = ({
           reordering.carry(true)
           onDragStart?.(event, info)
         }}
+        // Motion makes every item a tab stop of its own, unnamed; the Handle is the keyboard's way to move a panel.
+        tabIndex={tabIndex}
         transition={{
           layout:
-            reordering.carrying && reordering.travel
+            reordering.travel && (reordering.carrying || reordering.travelling)
               ? timing(reordering.transition)
               : INSTANT,
         }}
