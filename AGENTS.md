@@ -35,6 +35,12 @@ pnpm run docs                # docs site on http://localhost:3200
 
 A `pre-commit` hook runs `format:check`, `test`, `lint` and `check-types` in parallel — the same checks CI runs.
 
+## Commits and releases
+
+Commit messages and PR titles follow [Conventional Commits](https://www.conventionalcommits.org) (`feat(vue): …`, `fix(core): …`, `docs: …`, `chore(release): v0.8.0`). GitHub release notes are built from them: after `npm publish`, the `Build and publish` workflow tags `v<version>` and changelogithub lists the `feat`, `fix` and `perf` commits since the previous tag. Mark a breaking change with `!` (`feat!: …`) to give it a section of its own.
+
+A release: bump `version` in `motion-panels/package.json` on a `release/v<version>` branch, merge its PR, then run `Build and publish` on `main`.
+
 ## Conventions
 
 - Lint and format are oxlint/oxfmt only. No ESLint, no Prettier, no Biome.
