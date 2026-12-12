@@ -1,7 +1,7 @@
 import type { JSX } from '@solidjs/web'
 import { render } from '@solidjs/web'
 import type * as Motion from 'motion'
-import { animate } from 'motion'
+import { animate, isMotionValue } from 'motion'
 import { createSignal, Errored, flush, For } from 'solid-js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -366,6 +366,34 @@ describe('Panel', () => {
     expect(outer.style.overflow).toBe('visible')
   })
 
+  it('pins the filling panel once pin turns on after mount', async () => {
+    const [pinned, setPinned] = createSignal(false)
+    const container = await mount(() => (
+      <Group data-group="">
+        <Panel size={200} onSizeChange={vi.fn()} />
+        <Separator />
+        <Panel class="fill" pin={pinned()}>
+          editor
+        </Panel>
+      </Group>
+    ))
+    setPinned(true)
+    await settle()
+    const inner = query(container, '.fill')
+    const outer = inner.parentElement!
+    expect(outer.dataset.motionPanelsFill !== undefined).toBe(true)
+
+    outer.style.width = `${FILL}px`
+    const grip = query(container, '[role=separator]')
+    grip.dispatchEvent(pointer('pointerdown', 0))
+    grip.dispatchEvent(pointer('pointermove', 50))
+
+    expect(inner.style.width).toBe(`${FILL}px`)
+    expect(outer.style.overflow).toBe('clip')
+    grip.dispatchEvent(pointer('pointerup', 50))
+    await vi.waitFor(() => expect(inner.style.width).toBe('100%'))
+  })
+
   it('releases everything on unmount', async () => {
     const { grip } = await split()
     grip().dispatchEvent(pointer('pointerdown', 0))
@@ -414,6 +442,7 @@ const sortable = async (
   } = {}
 ) => {
   const [order, setOrder] = createSignal(['files', 'outline'])
+  const [sorted, setSorted] = createSignal(true)
   const onOrderChange = vi.fn((next: string[]) => {
     setup.onOrderChange?.(next)
     setOrder(next)
@@ -423,8 +452,8 @@ const sortable = async (
   const container = await mount(() => (
     <Group
       data-group=""
-      order={order()}
-      onOrderChange={onOrderChange}
+      order={sorted() ? order() : undefined}
+      onOrderChange={sorted() ? onOrderChange : undefined}
       reorder={setup.reorder}
     >
       <For each={layout()}>
@@ -453,7 +482,7 @@ const sortable = async (
     query(container, `button[aria-label="Move ${value}"]`)
   const slot = (value: string) => query(container, `.${value}`).parentElement!
 
-  return { container, handle, onOrderChange, order, slot }
+  return { container, handle, onOrderChange, order, setSorted, slot }
 }
 
 describe('Handle', () => {
@@ -541,11 +570,15 @@ describe('Handle', () => {
       { x: [-50, 0] },
       expect.anything()
     )
-    expect(animate).toHaveBeenCalledWith(
-      query(container, '.files').parentElement,
-      { x: [-950, 0] },
-      expect.anything()
-    )
+    // The moved panel slides through the offset a carry moves it by, lifted over the rest.
+    expect(query(container, '.files').parentElement?.style.zIndex).toBe('1')
+    expect(
+      vi
+        .mocked(animate)
+        .mock.calls.some(
+          ([target, to]) => isMotionValue(target) && (to as unknown) === 0
+        )
+    ).toBe(true)
   })
 
   it('jumps without travel when reorder is off', async () => {
@@ -562,6 +595,9 @@ describe('Handle', () => {
             keyframes !== null &&
             'x' in keyframes
         )
+    ).toBe(false)
+    expect(
+      vi.mocked(animate).mock.calls.some(([target]) => isMotionValue(target))
     ).toBe(false)
   })
 
@@ -613,6 +649,36 @@ describe('Handle', () => {
     dispatchEvent(pointer('pointermove', 0))
     expect(onOrderChange).toHaveBeenCalledWith(['outline', 'files'])
     dispatchEvent(pointer('pointerup', 0))
+  })
+
+  it('hands the group its pointer back when the order goes mid-carry', async () => {
+    const { container, handle, setSorted } = await sortable()
+    const group = query(container, '[data-group]')
+    handle('files').dispatchEvent(pointer('pointerdown', 50))
+    dispatchEvent(pointer('pointermove', 60))
+    await settle()
+    expect(group.style.pointerEvents).toBe('none')
+
+    setSorted(false)
+    await settle()
+    expect(group.style.pointerEvents).toBe('')
+    dispatchEvent(pointer('pointerup', 60))
+  })
+
+  it('lowers a panel grabbed again while it settles', async () => {
+    const { handle, slot } = await sortable()
+    const carry = (to: number) => {
+      handle('files').dispatchEvent(pointer('pointerdown', 50))
+      dispatchEvent(pointer('pointermove', to))
+      dispatchEvent(pointer('pointerup', to))
+    }
+    carry(80)
+    carry(70)
+    expect(slot('files').style.zIndex).toBe('1')
+
+    await vi.waitFor(() => expect(slot('files').style.zIndex).toBe(''), {
+      timeout: 3000,
+    })
   })
 
   it('stops carrying on Escape', async () => {

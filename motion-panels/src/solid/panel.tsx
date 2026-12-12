@@ -114,17 +114,17 @@ const FillPanel = (props: FillPanelProps) => {
 
   const overflow = () => (fill.size.get() === '100%' ? 'visible' : 'clip')
 
-  onSettled(() => {
-    const node = slot()
+  // Each branch of the pin builds its own slot: follow the one in the page.
+  const follow = (node: HTMLDivElement) => {
     const stops = [
-      node ? group.attachFill(node) : undefined,
+      group.attachFill(node),
       fill.anchor.on('change', (anchor) => {
-        if (props.pin && node) {
+        if (props.pin) {
           node.style.justifyContent = anchor
         }
       }),
       fill.size.on('change', (room) => {
-        if (props.pin && node && inner) {
+        if (props.pin && inner) {
           node.style.overflow = overflow()
           inner.style[extent] = px(room)
         }
@@ -133,10 +133,11 @@ const FillPanel = (props: FillPanelProps) => {
 
     return () => {
       for (const stop of stops) {
-        stop?.()
+        stop()
       }
     }
-  })
+  }
+  createEffect(slot, (node) => (node ? follow(node) : undefined))
 
   const box = { flex: '1', 'min-height': '0', 'min-width': '0' }
   const content = () => (

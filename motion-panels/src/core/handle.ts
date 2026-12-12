@@ -30,8 +30,14 @@ export interface HandleOptions {
 // The movable panels of every group, so a carry can tell its neighbours apart from the filling panel and the separators.
 const items = new WeakMap<Element, () => unknown>()
 
-// The offset each carried panel stands at, kept past the carry so a settle in flight picks up where it is.
-const lifts = new WeakMap<HTMLElement, { x: MotionValue<number> }>()
+interface Lift {
+  unbind: () => void
+  x: MotionValue<number>
+  zIndex: string
+}
+
+// The offset each lifted panel stands at, kept until it settles so a carry or a slide in flight picks up where it is.
+const lifts = new WeakMap<HTMLElement, Lift>()
 
 let carried: { element: HTMLElement; follow: () => void } | null = null
 
@@ -46,6 +52,61 @@ export const registerItem = (element: HTMLElement, value: () => unknown) => {
       items.delete(element)
     }
   }
+}
+
+// Raises the panel above its siblings and binds its offset along the axis, or takes over the lift a settle or a slide in flight left on it.
+const lift = (element: HTMLElement, axes: Axes) => {
+  let current = lifts.get(element)
+  if (!current) {
+    const x = motionValue(0)
+    current = {
+      unbind: styleEffect(element, { [axes.point]: x }),
+      x,
+      zIndex: element.style.zIndex,
+    }
+    lifts.set(element, current)
+    element.style.zIndex = '1'
+  }
+  current.x.stop()
+
+  return current.x
+}
+
+// Brings the offset back to rest, then lowers the panel and lets go of its style. Only the latest settle completes: a new one stops the last.
+const settle = (element: HTMLElement, transition?: Transition) => {
+  const current = lifts.get(element)
+  if (!current) {
+    return
+  }
+  animate(current.x, 0, {
+    ...timing(transition),
+    onComplete: () => {
+      current.unbind()
+      element.style.zIndex = current.zIndex
+      lifts.delete(element)
+    },
+  })
+}
+
+/**
+ * Slides a movable panel back to its place from `delta` away, through the
+ * offset a carry moves it by, so grabbing it mid-slide takes it from where it
+ * stands. False for an element that is not a movable panel.
+ */
+export const slideItem = (
+  element: HTMLElement,
+  delta: number,
+  axes: Axes,
+  transition?: Transition
+) => {
+  if (!items.has(element)) {
+    return false
+  }
+  const x = lift(element, axes)
+  x.jump(x.get() + delta)
+  settle(element, transition)
+
+  return true
 }
 
 // Layout positions, transforms left out: a neighbour mid-trip still sits where it is going.
@@ -83,15 +144,9 @@ export const attachHandle = (handle: HTMLElement, options: HandleOptions) => {
   let unwatch = noop
 
   const carry = (element: HTMLElement, sorting: Sorting, from: number) => {
-    const lift = lifts.get(element) ?? { x: motionValue(0) }
-    lifts.set(element, lift)
-    const { x } = lift
-    x.stop()
-    const unbind = styleEffect(element, { x })
+    const x = lift(element, axes)
     const base = x.get()
     const start = lead(element, axes)
-    const { zIndex } = element.style
-    element.style.zIndex = '1'
     let pointer = from
     let last = from
     let ended = false
@@ -154,13 +209,7 @@ export const attachHandle = (handle: HTMLElement, options: HandleOptions) => {
       unlock()
       carried = null
       options.onCarry?.(false)
-      animate(x, 0, {
-        ...timing((options.sorting() ?? sorting).transition),
-        onComplete: () => {
-          unbind()
-          element.style.zIndex = zIndex
-        },
-      })
+      settle(element, (options.sorting() ?? sorting).transition)
     }
 
     carried = { element, follow }

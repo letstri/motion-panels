@@ -16,13 +16,24 @@ const Button = (props: HandleProps & { grip: Grip }) => {
   const { group, sorting } = useGroup()
   const rest = omit(props, 'grip', 'ref', 'style')
   let element: HTMLButtonElement | undefined
+  // The group a carry began in is the one to hand back its pointer events, even if it has stopped sorting since.
+  let carrying: ((carrying: boolean) => void) | undefined
+  const onCarry = (next: boolean) => {
+    if (next) {
+      carrying = sorting()?.carry
+    }
+    carrying?.(next)
+    if (!next) {
+      carrying = undefined
+    }
+  }
 
   onSettled(() =>
     element
       ? attachHandle(element, {
           axes: group.axes,
           item: props.grip.item,
-          onCarry: (carrying) => sorting()?.carry(carrying),
+          onCarry,
           sorting,
           value: props.grip.value,
         })

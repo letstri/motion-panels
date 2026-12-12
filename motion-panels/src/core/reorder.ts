@@ -3,7 +3,7 @@ import { animate } from 'motion'
 
 import type { Axes } from './axes'
 import { FILL_ATTRIBUTE, SEPARATOR_ATTRIBUTE } from './dom'
-import { carriedItem } from './handle'
+import { carriedItem, slideItem } from './handle'
 import { timing } from './transition'
 
 export const reorder = {
@@ -25,7 +25,7 @@ export const reorder = {
         continue
       }
       const delta = from - child.getBoundingClientRect()[axes.edge]
-      if (delta === 0) {
+      if (delta === 0 || slideItem(child, delta, axes, transition)) {
         continue
       }
       const lift =

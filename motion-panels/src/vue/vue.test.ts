@@ -1,5 +1,5 @@
 import type * as Motion from 'motion'
-import { animate } from 'motion'
+import { animate, isMotionValue } from 'motion'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Component, VNode } from 'vue'
 import { createApp, defineComponent, h, nextTick, ref } from 'vue'
@@ -327,6 +327,32 @@ describe('Panel', () => {
     expect(content()).not.toBeNull()
   })
 
+  it('takes the open pose without keepMounted, at mount and on every open', async () => {
+    const { collapsed, content } = await split({
+      panel: {
+        animate: { opacity: 0.6 },
+        keepMounted: false,
+        transition: { duration: 0.01 },
+      },
+    })
+    expect(animate).toHaveBeenCalledWith(
+      content(),
+      { opacity: 0.6 },
+      expect.objectContaining({ duration: 0 })
+    )
+
+    collapsed.value = true
+    await vi.waitFor(() => expect(content()).toBeNull())
+    vi.mocked(animate).mockClear()
+    collapsed.value = false
+    await flush()
+    expect(animate).toHaveBeenCalledWith(
+      content(),
+      { opacity: 0.6 },
+      expect.objectContaining({ duration: 0.01 })
+    )
+  })
+
   it('keeps a rail of content collapsed to a size of its own', async () => {
     const { collapsed, content, slot } = await split({
       panel: { collapsedSize: 48, transition: { duration: 0.01 } },
@@ -419,6 +445,7 @@ const sortable = async (
   } = {}
 ) => {
   const order = ref(['files', 'outline'])
+  const sorted = ref(true)
   const onOrderChange = vi.fn((next: string[]) => {
     setup.onOrderChange?.(next)
     order.value = next
@@ -447,8 +474,8 @@ const sortable = async (
           Group,
           {
             'data-group': '',
-            order: order.value,
-            'onUpdate:order': onOrderChange,
+            order: sorted.value ? order.value : undefined,
+            'onUpdate:order': sorted.value ? onOrderChange : undefined,
             reorder: setup.reorder,
           },
           () => [
@@ -465,7 +492,7 @@ const sortable = async (
     query(container, `button[aria-label="Move ${value}"]`)
   const slot = (value: string) => query(container, `.${value}`).parentElement!
 
-  return { container, handle, onOrderChange, order, slot }
+  return { container, handle, onOrderChange, order, slot, sorted }
 }
 
 describe('Handle', () => {
@@ -557,11 +584,15 @@ describe('Handle', () => {
       { x: [-50, 0] },
       expect.anything()
     )
-    expect(animate).toHaveBeenCalledWith(
-      query(container, '.files').parentElement,
-      { x: [-950, 0] },
-      expect.anything()
-    )
+    // The moved panel slides through the offset a carry moves it by, lifted over the rest.
+    expect(query(container, '.files').parentElement?.style.zIndex).toBe('1')
+    expect(
+      vi
+        .mocked(animate)
+        .mock.calls.some(
+          ([target, to]) => isMotionValue(target) && (to as unknown) === 0
+        )
+    ).toBe(true)
   })
 
   it('jumps without travel when reorder is off', async () => {
@@ -579,6 +610,9 @@ describe('Handle', () => {
             keyframes !== null &&
             'x' in keyframes
         )
+    ).toBe(false)
+    expect(
+      vi.mocked(animate).mock.calls.some(([target]) => isMotionValue(target))
     ).toBe(false)
   })
 
@@ -631,6 +665,36 @@ describe('Handle', () => {
     dispatchEvent(pointer('pointermove', 0))
     expect(onOrderChange).toHaveBeenCalledWith(['outline', 'files'])
     dispatchEvent(pointer('pointerup', 0))
+  })
+
+  it('hands the group its pointer back when the order goes mid-carry', async () => {
+    const { container, handle, sorted } = await sortable()
+    const group = query(container, '[data-group]')
+    handle('files').dispatchEvent(pointer('pointerdown', 50))
+    dispatchEvent(pointer('pointermove', 60))
+    await nextTick()
+    expect(group.style.pointerEvents).toBe('none')
+
+    sorted.value = false
+    await flush()
+    expect(group.style.pointerEvents).toBe('')
+    dispatchEvent(pointer('pointerup', 60))
+  })
+
+  it('lowers a panel grabbed again while it settles', async () => {
+    const { handle, slot } = await sortable()
+    const carry = (to: number) => {
+      handle('files').dispatchEvent(pointer('pointerdown', 50))
+      dispatchEvent(pointer('pointermove', to))
+      dispatchEvent(pointer('pointerup', to))
+    }
+    carry(80)
+    carry(70)
+    expect(slot('files').style.zIndex).toBe('1')
+
+    await vi.waitFor(() => expect(slot('files').style.zIndex).toBe(''), {
+      timeout: 3000,
+    })
   })
 
   it('stops carrying on Escape', async () => {

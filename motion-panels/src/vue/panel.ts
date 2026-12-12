@@ -350,13 +350,19 @@ const SizedPanel = defineComponent({
 
     // Without keepMounted: the content mounts on every open and leaves through its exit pose.
     const onEnter = (node: Element, done: () => void) => {
-      if (props.animate && props.initial) {
-        animate(node, fromTo(props.initial, props.animate), {
-          ...fold(),
-          onComplete: done,
-        })
-      } else {
+      // Content that mounts open takes its pose at once, as with keepMounted.
+      const first = !entered && openAtMount
+      entered = true
+      if (!props.animate) {
         done()
+      } else if (first) {
+        animate(node, props.animate, { duration: 0, onComplete: done })
+      } else {
+        animate(
+          node,
+          props.initial ? fromTo(props.initial, props.animate) : props.animate,
+          { ...fold(), onComplete: done }
+        )
       }
     }
     const onLeave = (node: Element, done: () => void) => {
@@ -409,7 +415,7 @@ const SizedPanel = defineComponent({
             ? mounted()
               ? renderContent()
               : null
-            : h(Presence, { css: false, onEnter, onLeave }, () =>
+            : h(Presence, { appear: true, css: false, onEnter, onLeave }, () =>
                 present.value ? renderContent() : null
               ),
           bare

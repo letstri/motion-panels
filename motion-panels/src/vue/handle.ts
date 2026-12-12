@@ -17,6 +17,17 @@ export const Handle = defineComponent({
     const { group, sorting } = useGroup()
     const grip = inject(GripKey, null)
     const element = shallowRef<HTMLElement>()
+    // The group a carry began in is the one to hand back its pointer events, even if it has stopped sorting since.
+    let carrying: ((carrying: boolean) => void) | undefined
+    const onCarry = (next: boolean) => {
+      if (next) {
+        carrying = sorting()?.carry
+      }
+      carrying?.(next)
+      if (!next) {
+        carrying = undefined
+      }
+    }
 
     watch(
       element,
@@ -26,7 +37,7 @@ export const Handle = defineComponent({
             attachHandle(node, {
               axes: group.axes,
               item: grip.item,
-              onCarry: (carrying) => sorting()?.carry(carrying),
+              onCarry,
               sorting,
               value: grip.value,
             })
