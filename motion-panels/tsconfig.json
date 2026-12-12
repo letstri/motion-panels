@@ -1,7 +1,17 @@
 {
   "files": [],
   "references": [
-    { "path": "./tsconfig.base.json" },
-    { "path": "./tsconfig.react.json" }
+    {
+      "path": "./tsconfig.base.json"
+    },
+    {
+      "path": "./tsconfig.react.json"
+    },
+    {
+      "path": "./tsconfig.vue.json"
+    },
+    {
+      "path": "./tsconfig.solid.json"
+    }
   ]
 }

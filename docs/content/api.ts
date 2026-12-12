@@ -125,7 +125,7 @@ export const API: {
   },
   {
     name: 'motion-panels',
-    note: 'The core, for an adapter or for plain DOM. Nothing here imports React.',
+    note: 'The core, for an adapter or for plain DOM. Nothing here imports a framework.',
     props: [
       [
         'createPanelGroup',
@@ -201,6 +201,16 @@ export const API: {
         'attachSeparator',
         '(element, group, own?) => () => void',
         'Wires a separator element: pointer drags and crossings, keyboard, double-click reset, live aria-value and data attributes. Without own it resizes the panel its slot sits beside. Returns the detach.',
+      ],
+      [
+        'attachHandle',
+        '(handle, { axes, item, value, sorting, onCarry? }) => () => void',
+        'Wires a Handle: a pointer carries the item along the axis and swaps it past the middle of the next movable panel, the arrow keys move it a place, and the focus stays on the handle as the panel moves. The order only changes through sorting().onOrderChange. How the Vue and Solid Handles work.',
+      ],
+      [
+        'registerItem',
+        '(element, value) => () => void',
+        'Marks a panel as a movable entry of its group, the neighbours a carry can swap with. Returns the unregister.',
       ],
       [
         'reorder',

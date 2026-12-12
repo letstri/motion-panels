@@ -5,6 +5,7 @@ import { Api } from '@/content/sections/api'
 import { BothEdges } from '@/content/sections/both-edges'
 import { Collapsing } from '@/content/sections/collapsing'
 import { Core } from '@/content/sections/core'
+import { Frameworks } from '@/content/sections/frameworks'
 import { Install } from '@/content/sections/install'
 import { Nesting } from '@/content/sections/nesting'
 import { Orientation } from '@/content/sections/orientation'
@@ -38,6 +39,7 @@ const DocsPage = () => (
         <Nesting />
         <Reordering />
         <BothEdges />
+        <Frameworks />
         <Core />
         <Styling />
         <Api />

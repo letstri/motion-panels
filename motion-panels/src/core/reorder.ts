@@ -3,6 +3,7 @@ import { animate } from 'motion'
 
 import type { Axes } from './axes'
 import { FILL_ATTRIBUTE, SEPARATOR_ATTRIBUTE } from './dom'
+import { carriedItem } from './handle'
 import { timing } from './transition'
 
 export const reorder = {
@@ -13,8 +14,14 @@ export const reorder = {
       )
     ),
   play: (before: Map<Element, number>, axes: Axes, transition?: Transition) => {
+    const carried = carriedItem()
     for (const [child, from] of before) {
       if (!(child instanceof HTMLElement) || !child.isConnected) {
+        continue
+      }
+      // The panel under the pointer stays there instead of sliding.
+      if (child === carried?.element) {
+        carried.follow()
         continue
       }
       const delta = from - child.getBoundingClientRect()[axes.edge]

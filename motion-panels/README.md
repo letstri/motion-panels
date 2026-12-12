@@ -1,12 +1,14 @@
 # motion-panels
 
-Resizable panels animated with [Motion](https://motion.dev). A framework-agnostic core with a React adapter, unstyled, and with no layout library underneath.
+Resizable panels animated with [Motion](https://motion.dev). A framework-agnostic core with React, Vue and Solid adapters, unstyled, and with no layout library underneath.
 
 Think `react-resizable-panels`, except the folding, collapsing and snapping are real animations — and the resizing engine is plain DOM, so other frameworks can sit on top of it.
 
 ```sh
-pnpm add motion-panels motion       # the core alone
-pnpm add motion-panels motion react # with the React adapter
+pnpm add motion-panels motion                       # the core alone
+pnpm add motion-panels motion react                 # with the React adapter
+pnpm add motion-panels motion vue                   # with the Vue adapter
+pnpm add motion-panels motion solid-js @solidjs/web # with the Solid 2 adapter
 ```
 
 Or through shadcn, which writes a styled separator over the same components into `components/ui/motion-panels.tsx`:
@@ -25,6 +27,48 @@ function Layout() {
   return (
     <Group orientation="horizontal">
       <Panel minSize={200} maxSize={480} size={size} onSizeChange={setSize}>
+        <Sidebar />
+      </Panel>
+      <Separator />
+      <Panel>
+        <Content />
+      </Panel>
+    </Group>
+  )
+}
+```
+
+Vue binds the same props with `v-model`, and Solid takes them as React does:
+
+```vue
+<script setup lang="ts">
+import { Group, Panel, Separator } from 'motion-panels/vue'
+import { ref } from 'vue'
+
+const size = ref(280)
+</script>
+
+<template>
+  <Group>
+    <Panel v-model:size="size" :min-size="200" :max-size="480"
+      ><Sidebar
+    /></Panel>
+    <Separator />
+    <Panel><Content /></Panel>
+  </Group>
+</template>
+```
+
+```tsx
+import { Group, Panel, Separator } from 'motion-panels/solid'
+import { createSignal } from 'solid-js'
+
+function Layout() {
+  const [size, setSize] = createSignal(280)
+
+  return (
+    <Group>
+      <Panel size={size()} onSizeChange={setSize} minSize={200} maxSize={480}>
         <Sidebar />
       </Panel>
       <Separator />
