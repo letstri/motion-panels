@@ -17,7 +17,7 @@ import { Group, Handle, Panel, Separator } from 'motion-panels/vue'
 import { ref } from 'vue'
 
 const order = ref(['files', 'outline'])
-const sizes = ref({ files: 240, outline: 200 })
+const sizes = ref<Record<string, number>>({ files: 240, outline: 200 })
 const collapsed = ref(false)
 </script>
 

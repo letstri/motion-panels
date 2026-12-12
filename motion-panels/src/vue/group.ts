@@ -34,14 +34,18 @@ export interface GroupProps<V = unknown> {
   transition?: Transition
 }
 
-const childKeys = (nodes: VNode[] | undefined): string => {
+// Kept as they are and compared by identity: a key may be a symbol, which no string takes.
+const childKeys = (nodes: VNode[] | undefined): unknown[] => {
   const walk = (node: VNode): unknown[] =>
     node.type === Fragment && Array.isArray(node.children)
       ? (node.children as VNode[]).flatMap(walk)
       : [node.key]
 
-  return String((nodes ?? []).flatMap(walk))
+  return (nodes ?? []).flatMap(walk)
 }
+
+const sameKeys = (a: unknown[], b: unknown[]) =>
+  a.length === b.length && a.every((key, index) => key === b[index])
 
 const GroupImpl = defineComponent({
   name: 'MotionPanelsGroup',
@@ -98,7 +102,7 @@ const GroupImpl = defineComponent({
       }
     })
 
-    let keys = ''
+    let keys: unknown[] = []
     let before: Map<Element, number> | null = null
 
     onUpdated(() => {
@@ -115,7 +119,7 @@ const GroupImpl = defineComponent({
       const children = slots.default?.()
       const next = childKeys(children)
       // Read while the DOM still holds the old order, so the panels travel from where they were.
-      if (next !== keys && root.value && props.reorder) {
+      if (!sameKeys(next, keys) && root.value && props.reorder) {
         before = reorder.measure(root.value, axes)
       }
       keys = next

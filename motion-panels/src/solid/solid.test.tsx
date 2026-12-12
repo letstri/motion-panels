@@ -328,6 +328,26 @@ describe('Panel', () => {
     expect(content()).not.toBeNull()
   })
 
+  it('mounts fresh content on a reopen in the middle of an exit', async () => {
+    const { content, setCollapsed } = await split({
+      panel: {
+        exit: { opacity: 0 },
+        keepMounted: false,
+        transition: { duration: 0.2 },
+      },
+    })
+    const open = content()
+
+    await setCollapsed(true)
+    expect(content()).toBe(open)
+    await setCollapsed(false)
+
+    // Without an open pose to go back to, the half-faded node makes way for a fresh one.
+    expect(content()).not.toBeNull()
+    expect(content()).not.toBe(open)
+    expect(content()?.style.opacity).toBe('')
+  })
+
   it('keeps a rail of content collapsed to a size of its own', async () => {
     const { content, setCollapsed, slot } = await split({
       panel: { collapsedSize: 48, transition: { duration: 0.01 } },

@@ -16,7 +16,9 @@ export const showsContent = (collapsed?: boolean, collapsedSize?: Size) =>
 export const fromTo = (from: Pose | undefined, to: Pose): Pose =>
   Object.fromEntries(
     Object.entries(to).map(([key, value]) => {
-      const start = (from as Record<string, unknown> | undefined)?.[key]
+      const named = (from as Record<string, unknown> | undefined)?.[key]
+      // Keyframes as a start begin from where they come to rest.
+      const start = Array.isArray(named) ? named.at(-1) : named
 
       return [
         key,

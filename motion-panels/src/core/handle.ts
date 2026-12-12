@@ -31,6 +31,8 @@ export interface HandleOptions {
 const items = new WeakMap<Element, () => unknown>()
 
 interface Lift {
+  /** The settle under way, which a carry or a slide taking the lift over disowns. */
+  settling?: object
   unbind: () => void
   x: MotionValue<number>
   zIndex: string
@@ -68,22 +70,38 @@ const lift = (element: HTMLElement, axes: Axes) => {
     element.style.zIndex = '1'
   }
   current.x.stop()
+  current.settling = undefined
 
   return current.x
 }
 
-// Brings the offset back to rest, then lowers the panel and lets go of its style. Only the latest settle completes: a new one stops the last.
+// Brings the offset back to rest, then lowers the panel and lets go of its style, unless a carry or a slide took the lift over meanwhile.
 const settle = (element: HTMLElement, transition?: Transition) => {
   const current = lifts.get(element)
   if (!current) {
     return
   }
+  const land = () => {
+    current.unbind()
+    element.style.zIndex = current.zIndex
+    lifts.delete(element)
+  }
+  const timed = timing(transition)
+  // An instant settle lands now: queued for the next frame, it would still land after a carry took the lift over.
+  if (timed.duration === 0) {
+    current.x.jump(0)
+    land()
+
+    return
+  }
+  const settling = {}
+  current.settling = settling
   animate(current.x, 0, {
-    ...timing(transition),
+    ...timed,
     onComplete: () => {
-      current.unbind()
-      element.style.zIndex = current.zIndex
-      lifts.delete(element)
+      if (current.settling === settling) {
+        land()
+      }
     },
   })
 }

@@ -1,3 +1,5 @@
+import type * as Motion from 'motion'
+import { styleEffect } from 'motion'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { AXES } from './axes'
@@ -7,9 +9,22 @@ import { attachHandle, carriedItem, registerItem } from './handle'
 import { reorder } from './reorder'
 import { key, pointer, layOut } from './test-layout'
 
+vi.mock('motion', async (original) => {
+  const motion = await original<typeof Motion>()
+
+  return { ...motion, styleEffect: vi.fn(motion.styleEffect) }
+})
+
 layOut()
 
 const veil = () => document.querySelector(`[${VEIL_ATTRIBUTE}]`)
+
+const frame = async () => {
+  // oxlint-disable-next-line promise/avoid-new -- a frame comes with no promise of its own
+  await new Promise<void>((resolve) => {
+    requestAnimationFrame(() => resolve())
+  })
+}
 
 /** Plain DOM: files (100) · fill (800) · outline (150), each movable panel with a handle. */
 const mount = (sorting: () => Sorting | null) => {
@@ -140,6 +155,57 @@ describe('attachHandle', () => {
     dispatchEvent(pointer('pointerup', 930))
     expect(carriedItem()).toBeNull()
     expect(veil()).toBeNull()
+  })
+
+  it('lands an instant settle before a carry takes the panel up again', async () => {
+    const order = ['files', 'outline']
+    const sorting = () => ({
+      onOrderChange: vi.fn(),
+      order,
+      transition: { duration: 0 },
+    })
+    const { handle, panels } = mount(sorting)
+    const files = panels.get('files')!
+    const carry = (to: number) => {
+      handle('files').dispatchEvent(pointer('pointerdown', 50))
+      dispatchEvent(pointer('pointermove', to))
+    }
+    carry(80)
+    dispatchEvent(pointer('pointerup', 80))
+    expect(files.style.zIndex).toBe('')
+
+    carry(70)
+    // Anything queued for the next frames has landed by now.
+    await frame()
+    await frame()
+    // The carry still holds the panel: nothing queued lowered it or let go of its offset.
+    expect(files.style.zIndex).toBe('1')
+    dispatchEvent(pointer('pointerup', 70))
+  })
+
+  it('carries along the vertical axis', () => {
+    document.body.innerHTML = ''
+    const panel = document.createElement('div')
+    const handle = document.createElement('button')
+    panel.append(handle)
+    document.body.append(panel)
+    const stops = [
+      registerItem(panel, () => 'a'),
+      attachHandle(handle, {
+        axes: AXES.vertical,
+        item: () => panel,
+        sorting: () => ({ onOrderChange: vi.fn(), order: ['a'] }),
+        value: () => 'a',
+      }),
+    ]
+    handle.dispatchEvent(pointer('pointerdown', 0, { clientY: 10 }))
+    dispatchEvent(pointer('pointermove', 0, { clientY: 50 }))
+
+    expect(styleEffect).toHaveBeenCalledWith(panel, { y: expect.anything() })
+    dispatchEvent(pointer('pointerup', 0, { clientY: 50 }))
+    for (const stop of stops) {
+      stop()
+    }
   })
 
   it('forgets a panel once it is unregistered and the handle detached', () => {

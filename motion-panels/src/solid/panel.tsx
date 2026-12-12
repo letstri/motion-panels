@@ -275,6 +275,19 @@ const SizedPanel = <S extends Size>(props: SizedPanelProps<S>) => {
     }
   })
   const mounted = () => (keepMounted() ? shown() : leaving().keep)
+  /**
+   * Without keepMounted, every open mounts content of its own, as in Vue: a
+   * reopen in the middle of an exit swaps the node part way to its exit pose
+   * for a fresh one, instead of leaving it there.
+   */
+  const entry = createMemo<{ count: number; open: boolean }>((was) => {
+    const open = present()
+    const count = was?.count ?? 1
+    const reopened = open && was !== undefined && !was.open && !keepMounted()
+
+    return { count: reopened ? count + 1 : count, open }
+  })
+  const entries = createMemo(() => entry().count)
 
   let wasMounted = false
   const sync = (next: PanelOptions<S>, now: boolean) => {
@@ -397,7 +410,7 @@ const SizedPanel = <S extends Size>(props: SizedPanelProps<S>) => {
         [axes.extent]: px(Math.abs(panel.motion.size.get())),
       }}
     >
-      <Show when={mounted()}>
+      <Show when={mounted() ? entries() : undefined} keyed>
         <div
           {...rest}
           ref={(node: HTMLDivElement) => {

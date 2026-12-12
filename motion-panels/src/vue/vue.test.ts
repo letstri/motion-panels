@@ -122,6 +122,20 @@ describe('Group', () => {
     expect(inner.style.overflow).toBe('')
   })
 
+  it('takes children keyed by a symbol', async () => {
+    const container = await mount(
+      defineComponent(
+        () => () =>
+          h(Group, { class: 'keyed' }, () => [
+            h(Panel, { key: Symbol('side'), size: 100 }),
+            h(Panel, { key: Symbol('fill') }),
+          ])
+      )
+    )
+
+    expect(query(container, '.keyed').children).toHaveLength(2)
+  })
+
   it('warns when the order comes without its listener', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(noop)
     await mount(defineComponent(() => () => h(Group, { order: ['a'] })))
