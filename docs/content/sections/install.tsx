@@ -7,12 +7,14 @@ export const Install = () => (
   <Section
     id="install"
     title="Install"
-    lead="Two entry points: motion-panels is the resizing engine and depends on nothing but motion, motion-panels/react is the components. React is an optional peer, so the core alone never loads the React types."
+    lead="motion-panels is the resizing engine and depends on nothing but motion; motion-panels/react, motion-panels/vue and motion-panels/solid are the components on top of it. Each framework is an optional peer, so the core alone never loads one."
   >
     <Code
       lang="sh"
-      code={`pnpm add motion-panels motion       # the core alone
-pnpm add motion-panels motion react # with the React adapter`}
+      code={`pnpm add motion-panels motion                          # the core alone
+pnpm add motion-panels motion react                    # with the React adapter
+pnpm add motion-panels motion vue                      # with the Vue adapter
+pnpm add motion-panels motion solid-js @solidjs/web    # with the Solid adapter`}
     />
     <Code
       code={`

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./.tsbuild/vue",
+    "types": []
+  },
+  "include": ["src/vue"],
+  "references": [{ "path": "./tsconfig.base.json" }]
+}

@@ -6,6 +6,10 @@ allowBuilds:
   esbuild: false
 
 permissions:
+  '@solidjs/web':
+    skills: false
+  solid-js:
+    skills: false
   taze:
     skills: false
   tsdown:

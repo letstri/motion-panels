@@ -2,6 +2,7 @@ import { defineConfig } from 'oxlint'
 import core from 'ultracite/oxlint/core'
 import next from 'ultracite/oxlint/next'
 import react from 'ultracite/oxlint/react'
+import vue from 'ultracite/oxlint/vue'
 
 import { ignorePatterns } from './ignores.ts'
 
@@ -16,6 +17,22 @@ export default defineConfig({
       rootDir: ['docs'],
     },
   },
+  overrides: [
+    {
+      // Vue and Solid components are not React: no hooks, and a Solid ref is a variable the element assigns once.
+      files: ['motion-panels/src/vue/**', 'motion-panels/src/solid/**'],
+      rules: {
+        'react-hooks/rules-of-hooks': 'off',
+        'react/immutability': 'off',
+        'react/jsx-handler-names': 'off',
+      },
+    },
+    {
+      files: ['motion-panels/src/vue/**'],
+      plugins: vue.plugins,
+      rules: vue.rules,
+    },
+  ],
   rules: {
     'func-style': 'off',
     'no-nested-ternary': 'off',

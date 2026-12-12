@@ -11,7 +11,7 @@ const THEMES = {
 }
 
 const highlighter = createHighlighter({
-  langs: ['css', 'sh', 'tsx'],
+  langs: ['css', 'sh', 'tsx', 'vue'],
   themes: Object.values(THEMES),
 })
 
@@ -25,7 +25,7 @@ const twoslasher = createTwoslasher({
   },
 })
 
-const LABEL = { css: 'css', sh: 'shell', tsx: 'tsx' }
+const LABEL = { css: 'css', sh: 'shell', tsx: 'tsx', vue: 'vue' }
 
 export const Code = async ({
   code,
@@ -34,7 +34,7 @@ export const Code = async ({
   twoslash = true,
 }: {
   code: string
-  lang?: 'css' | 'sh' | 'tsx'
+  lang?: 'css' | 'sh' | 'tsx' | 'vue'
   title?: string
   twoslash?: boolean
 }) => {

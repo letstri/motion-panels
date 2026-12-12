@@ -30,6 +30,7 @@ const GROUPS = [
   },
   {
     items: [
+      { id: 'vue-solid', navTitle: 'Vue and Solid' },
       { id: 'core', navTitle: 'Core, without React' },
       { id: 'styling', navTitle: 'Styling' },
       { id: 'api', navTitle: 'API' },
