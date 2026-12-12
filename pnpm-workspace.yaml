@@ -5,7 +5,12 @@ packages:
 allowBuilds:
   esbuild: false
 
-onlyBuiltDependencies:
-  - esbuild
+permissions:
+  taze:
+    skills: false
+  tsdown:
+    skills: false
+  ultracite:
+    skills: false
 
 shellEmulator: true
