@@ -13,6 +13,20 @@ export interface PinSource {
 
 const PAUSE = 120
 
+/**
+ * The extent a style of the same name would give the element back: transforms
+ * left out, which a scaled or flipped fold pose puts on its content, and
+ * measured the way its own box-sizing reads a width.
+ */
+const extentOf = (element: HTMLElement, extent: Axes['extent']) => {
+  const computed = getComputedStyle(element)[extent]
+
+  return computed.endsWith('px')
+    ? // oxlint-disable-next-line unicorn/prefer-number-coercion -- a computed width carries its unit: Number('649px') is NaN
+      Number.parseFloat(computed)
+    : element.getBoundingClientRect()[extent]
+}
+
 export const pinSource = {
   fill: (group: PanelGroup): PinSource => ({
     extent: group.axes.extent,
@@ -43,7 +57,7 @@ export const pinSource = {
         return null
       }
 
-      return Math.max(0, room - box.getBoundingClientRect()[group.axes.extent])
+      return Math.max(0, room - extentOf(box, group.axes.extent))
     },
     subscribe: (listener) => group.fill.size.on('change', listener),
   }),
@@ -93,7 +107,7 @@ export const attachPin = (element: HTMLElement, sources: PinSource[]) => {
 
   const hold = (extent: Axes['extent'], slack: number) => {
     const exact = slack === 0
-    const size = `${element.getBoundingClientRect()[extent] + slack}px`
+    const size = `${extentOf(element, extent) + slack}px`
     const next = {
       [extent]: size,
       [`max-${extent}`]: size,

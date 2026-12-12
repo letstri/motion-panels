@@ -28,11 +28,16 @@ export const useGroup = () => {
   return group
 }
 
+// Marks a panel motion's reorder gesture carries, which its own layout animation moves.
+export const ITEM_ATTRIBUTE = 'data-motion-panels-item'
+
 export interface Reordering {
   carry: (carrying: boolean) => void
   carrying: boolean
   transition?: Transition
   travel: boolean
+  // The order changed in this render without a pointer carrying a panel.
+  travelling: boolean
   // oxlint-disable-next-line typescript/method-signature-style -- bivariant on purpose: a group of one value form still hands its order over
   onOrderChange(order: unknown[]): void
   order: unknown[]

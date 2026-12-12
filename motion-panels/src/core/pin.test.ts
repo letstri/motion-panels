@@ -50,6 +50,21 @@ describe('attachPin', () => {
     expect(viewport.style.overflow).toBe('')
   })
 
+  it('holds the laid-out size, not the one a transform draws', () => {
+    const group = createPanelGroup('horizontal')
+    const panel = createPanel(group, { overshoot: false, size: 200 })
+    panel.attach(mount().panel)
+    const pinned = document.createElement('div')
+    pinned.style.width = '300px'
+    pinned.style.transform = 'scale(0.5)'
+    pinned.getBoundingClientRect = () => new DOMRect(0, 0, 150, 0)
+    document.body.append(pinned)
+    attachPin(pinned, [pinSource.sized(panel, group.axes)])
+
+    panel.drag.start()
+    expect(pinned.style.width).toBe(`${300 + PARENT_SIZE - 200}px`)
+  })
+
   it('holds an element inside the fill while a neighbour drags', () => {
     const group = createPanelGroup('horizontal')
     const panel = createPanel(group, { size: 200 })
@@ -57,6 +72,8 @@ describe('attachPin', () => {
     panel.attach(element)
     group.attachFill(fill)
     const pinned = document.createElement('div')
+    // Laid out across the fill, which the drag holds at the room it has.
+    pinned.getBoundingClientRect = () => new DOMRect(0, 0, PARENT_SIZE - 200, 0)
     attachPin(pinned, [pinSource.fill(group)])
 
     panel.drag.start()

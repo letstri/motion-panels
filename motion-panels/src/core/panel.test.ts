@@ -290,6 +290,29 @@ describe('createPanel', () => {
     })
   })
 
+  it('releases a drag at a whole size inside fractional bounds', () => {
+    const onSizeChange = vi.fn()
+    const group = createPanelGroup('horizontal')
+    const panel = createPanel(group, {
+      maxSize: '45.26%',
+      minSize: '18.24%',
+      onSizeChange,
+      overshoot: false,
+      size: 300,
+    })
+    panel.attach(mount())
+
+    panel.drag.start()
+    panel.drag.move({ x: -500, y: 0 })
+    panel.drag.end()
+    expect(onSizeChange).toHaveBeenLastCalledWith(183)
+
+    panel.drag.start()
+    panel.drag.move({ x: 500, y: 0 })
+    panel.drag.end()
+    expect(onSizeChange).toHaveBeenLastCalledWith(452)
+  })
+
   it('resolves a percentage size on attach and reports a percentage', () => {
     const onSizeChange = vi.fn()
     const group = createPanelGroup('horizontal')
