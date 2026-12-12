@@ -52,19 +52,30 @@ export const attachSeparator = (
     }
   }
 
+  // Runs on every resize of the group, so an unchanged value is left alone.
+  const write = (name: string, value: string | null) => {
+    if (element.getAttribute(name) === value) {
+      return
+    }
+    if (value === null) {
+      element.removeAttribute(name)
+    } else {
+      element.setAttribute(name, value)
+    }
+  }
+
   // Bounds read layout, so a drag, which holds them in its session, skips them.
   const render = () => {
     renderGrip()
     if (panel && !panel.state.dragging) {
       const { max, min } = panel.bounds()
-      element.setAttribute('aria-valuenow', String(panel.target))
-      element.setAttribute('aria-valuetext', `${panel.target} pixels`)
-      element.setAttribute('aria-valuemin', String(Math.ceil(min)))
-      if (panel.options.maxSize === undefined) {
-        element.removeAttribute('aria-valuemax')
-      } else {
-        element.setAttribute('aria-valuemax', String(Math.floor(max)))
-      }
+      write('aria-valuenow', String(panel.target))
+      write('aria-valuetext', `${panel.target} pixels`)
+      write('aria-valuemin', String(Math.ceil(min)))
+      write(
+        'aria-valuemax',
+        panel.options.maxSize === undefined ? null : String(Math.floor(max))
+      )
     }
   }
 

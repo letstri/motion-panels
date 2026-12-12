@@ -84,6 +84,13 @@ const overshootLimit = (option: boolean | number | undefined) =>
       ? Math.max(0, option)
       : OVERSHOOT
 
+// Percentage bounds resolve to fractions of a pixel; a size handed back stays whole and inside them.
+const whole = (value: number, min: number, max: number) => {
+  const low = Math.ceil(min)
+
+  return clamp(Math.round(value), low, Math.max(low, Math.floor(max)))
+}
+
 const toPixels = (value: Size, extent: number) =>
   typeof value === 'string'
     ? (Number(value.slice(0, -1)) / 100) * extent
@@ -335,7 +342,7 @@ export const createPanel = <S extends Size>(
       }
       if (!session.collapsed) {
         options.onSizeChange?.(
-          report(Math.round(clamp(size.get(), session.min, session.max)))
+          report(whole(size.get(), session.min, session.max))
         )
       }
       if (size.get() === target) {
@@ -385,9 +392,7 @@ export const createPanel = <S extends Size>(
       return
     }
     event.preventDefault()
-    // Percentage bounds resolve to fractions of a pixel; the size handed back stays whole and inside them.
-    const low = Math.ceil(min)
-    const value = clamp(Math.round(next), low, Math.max(low, Math.floor(max)))
+    const value = whole(next, min, max)
     if (options.collapsed && value > 0) {
       options.onCollapsedChange?.(false)
     }
@@ -473,7 +478,11 @@ export const createPanel = <S extends Size>(
       element = node
       place()
       refit()
-      const watch = new ResizeObserver(refit)
+      // The bounds follow the group's extent even where the size does not, so whatever shows them hears of every resize.
+      const watch = new ResizeObserver(() => {
+        refit()
+        notify()
+      })
       if (node.parentElement) {
         watch.observe(node.parentElement)
       }
