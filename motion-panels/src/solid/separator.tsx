@@ -1,4 +1,5 @@
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- hr is void: cannot be focused or hold the grip line */
+/* oxlint-disable jsx-a11y/no-noninteractive-tabindex -- a focusable separator is a widget: the arrow keys resize it */
 import type { JSX } from '@solidjs/web'
 import { omit, onSettled } from 'solid-js'
 

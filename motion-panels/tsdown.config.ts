@@ -35,11 +35,13 @@ const solid = (
   entry: { index: './src/solid/index.ts' },
   outDir: './dist/solid',
   outExtensions: () => ({ js: outExtension }),
-  dts: options.dts ? { build: true, tsconfig: './tsconfig.solid.json' } : false,
-  external: ['motion-panels'],
+  dts: options.dts
+    ? { tsc: { build: true }, tsconfig: './tsconfig.solid.json' }
+    : false,
+  deps: { neverBundle: ['motion-panels'] },
   plugins: [
     coreAsPackage,
-    // dev: false — unplugin-solid 3.0.0 asks @solidjs/compiler 2.0.4 for component names in dev, an option it does not know yet.
+    // dev: false — unplugin-solid 3.0.0 asks @solidjs/compiler 2.0.5 for component names in dev, an option it does not know yet.
     ...(options.preserve
       ? []
       : [Solid({ dev: false, ssr: options.ssr ?? false })]),
@@ -56,9 +58,7 @@ export default defineConfig([
       './src/react/index.ts',
       './src/vue/index.ts',
     ],
-    dts: {
-      build: true,
-    },
+    dts: { tsc: { build: true } },
     hooks: {
       'build:done': async () => {
         const file = await readFile('./dist/react/index.js', 'utf-8')
