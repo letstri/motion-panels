@@ -14,7 +14,7 @@ export default defineConfig({
         },
       },
       {
-        // unplugin-solid 3.0.0 asks @solidjs/compiler 2.0.4 for component names in dev compiles, an option it does not know yet.
+        // unplugin-solid 3.0.0 asks @solidjs/compiler 2.0.5 for component names in dev compiles, an option it does not know yet.
         plugins: [Solid({ dev: false })],
         resolve: { conditions: ['browser', 'development'] },
         test: {
